@@ -66,7 +66,7 @@ INSTALLED_APPS = [
     'chatbot',
     'studio',
 ]
-if use_sqlite == "false":
+if not DEBUG:
     INSTALLED_APPS.insert(
         INSTALLED_APPS.index('django.contrib.staticfiles'),
         'whitenoise.runserver_nostatic',
@@ -81,7 +81,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
-if use_sqlite == "false":
+if not DEBUG:
     MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
 
 ROOT_URLCONF = 'config.urls'

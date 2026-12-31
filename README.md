@@ -439,7 +439,7 @@ Deployment outline:
    python manage.py collectstatic --noinput
    ```
 
-   `STATIC_ROOT` is `staticfiles/`. In MySQL/production mode the settings add WhiteNoise middleware and use WhiteNoise's compressed static-file storage.
+   `STATIC_ROOT` is `staticfiles/`. Whenever `DJANGO_DEBUG=False`, settings add WhiteNoise middleware and the runserver static-file override, independent of whether the database is SQLite or MySQL. WhiteNoise uses compressed static-file storage.
 6. Confirm the deployment logs and application health in Railway. The current Procfile starts Gunicorn; it does not itself run migrations or `collectstatic`.
 
 When Railway's GitHub connection and automatic deployment trigger are enabled, a push to the configured branch can trigger a deployment. Branch selection and trigger settings live in Railway; no Railway-specific configuration file or CI workflow is defined in this repository.

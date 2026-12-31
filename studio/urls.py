@@ -3,7 +3,8 @@ from . import views
 
 
 urlpatterns = [
-    path("", views.welcome, name="welcome"),
+    path("", views.main, name="welcome"),
+    path("welcome/", views.welcome, name="welcome_splash"),
     path("logo", views.main, name="main_legacy"),
     path("logo/", views.main, name="main"),
     path("wel2", views.main, name="wel2_legacy"),

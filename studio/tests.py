@@ -28,6 +28,19 @@ class ProjectIntegrationTests(TestCase):
                 response = self.client.get(reverse(name))
                 self.assertEqual(response.status_code, 200)
 
+    def test_root_serves_full_homepage_and_keeps_splash_page_available(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Welcome to Bhakti Studio")
+        self.assertContains(response, "Book Your Studio Slot")
+        self.assertContains(response, "Explore Our Demos")
+        self.assertContains(response, "/static/css/wel2.css")
+        self.assertContains(response, "/static/images/welimg.jpg")
+
+        splash_response = self.client.get(reverse("welcome_splash"))
+        self.assertEqual(splash_response.status_code, 200)
+        self.assertContains(splash_response, "Where Music Meets Soul.")
+
     def test_django_admin_is_enabled_and_models_are_registered(self):
         response = self.client.get(reverse("admin:index"))
         self.assertEqual(response.status_code, 302)
