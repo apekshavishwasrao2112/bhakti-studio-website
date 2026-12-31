@@ -419,7 +419,7 @@ python manage.py sqlmigrate bookings 0001
 The repository includes a `Procfile` with this start command:
 
 ```text
-web: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+web: python -m gunicorn --chdir . config.wsgi:application --bind 0.0.0.0:$PORT
 ```
 
 Deployment outline:

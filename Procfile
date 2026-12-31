@@ -1,1 +1,1 @@
-web: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
+web: python -m gunicorn --chdir . config.wsgi:application --bind 0.0.0.0:$PORT
