@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Opening WhatsApp</title>
+</head>
+<body>
+    <p id="message">Booking updated. Opening WhatsApp so you can review the message.</p>
+    {% if whatsapp_url %}
+        {{ whatsapp_url|json_script:"whatsapp-url" }}
+        <p><a id="whatsapp-link" href="{{ whatsapp_url }}" rel="noopener noreferrer">Continue to WhatsApp</a></p>
+    {% else %}
+        <p>The booking was updated, but its phone number is not a valid Indian mobile number.</p>
+    {% endif %}
+    <script>
+        if (window.opener && !window.opener.closed) {
+            window.opener.location.reload();
+        }
+        {% if whatsapp_url %}
+            const whatsappUrl = JSON.parse(document.getElementById("whatsapp-url").textContent);
+            window.opener = null;
+            window.location.replace(whatsappUrl);
+        {% endif %}
+    </script>
+</body>
+</html>

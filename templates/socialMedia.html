@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -38,9 +39,9 @@
         }
 
         /* Studio Backgrounds */
-        .bg-studio-1 { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.7)), url("{{ url_for('static', filename='images/avi1.jpeg') }}"); }
-        .bg-studio-2 { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.7)), url("{{ url_for('static', filename='images/avi3.jpeg') }}"); }
-        .bg-studio-3 { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.7)), url("{{ url_for('static', filename='images/avi4.jpeg') }}"); }
+        .bg-studio-1 { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.7)), url("{% static 'images/avi1.jpeg' %}"); }
+        .bg-studio-2 { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.7)), url("{% static 'images/avi3.jpeg' %}"); }
+        .bg-studio-3 { background-image: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.7)), url("{% static 'images/avi4.jpeg' %}"); }
 
         /* Navigation Overlay */
         .nav-overlay {
@@ -145,7 +146,7 @@
        <div class="glass-panel" data-aos="fade-up">
             <div class="text-center section-header mb-5">
                 <img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png" class="brand-thumb"  width="45" height="45"  alt="Avishkar Vishwasrao">
-                <h2><img src="{{ url_for('static', filename='images/LogoBhakti.png') }}" alt="Logo" class="brand-logo" width="45" height="45" >Bhakti Studio </h2>
+                <h2><img src="{% static 'images/LogoBhakti.png' %}" alt="Logo" class="brand-logo" width="45" height="45" >Bhakti Studio </h2>
                 <p class="text-white-50">Studio Life, Music Production & Creative Vlogs</p>
             </div>
             
@@ -153,7 +154,7 @@
                 <div class="col-md-6">
                     <div class="demo-box">
                         <div class="ratio ratio-16x9">
-                            <iframe src="https://www.youtube.com/embed/aUMBf4rldM0" title="Personal Demo 1" allowfullscreen></iframe>
+                            <iframe src="https://www.youtube.com/embed/aUMBf4rldM0" title="Personal Demo 1" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                         </div>
                     </div>
                     <h5 class="mt-3 text-center text-warning">Ganpati Yenar | Offical Video Song | Keshav Dilse | Bhakti Studio</h5>
@@ -162,7 +163,7 @@
                 <div class="col-md-6">
                     <div class="demo-box">
                         <div class="ratio ratio-16x9">
-                            <iframe src="https://www.youtube.com/embed/202B8ZjvOf4" title="Personal Demo 2" allowfullscreen></iframe>
+                            <iframe src="https://www.youtube.com/embed/202B8ZjvOf4" title="Personal Demo 2" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                         </div>
                     </div>
                     <h5 class="mt-3 text-center text-warning">Tu Mothya Bapachi Lek me lekaru| Avishkar Vishwasrao | Bhakti Studio |</h5>
@@ -179,7 +180,7 @@
         <div class="glass-panel mb-5" data-aos="fade-up">
             <div class="text-center section-header mb-2">
               <img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png" class="brand-thumb" width="45" height="45"  alt="Voice Over Marathi">
-                <h2> <img src="{{ url_for('static', filename='images/LogoBhakti.png') }}" alt="Logo" class="brand-logo" width="45" height="45" >Voice Over Marathi</h2>
+                <h2> <img src="{% static 'images/LogoBhakti.png' %}" alt="Logo" class="brand-logo" width="45" height="45" >Voice Over Marathi</h2>
                 <p class="text-white-50">Professional Marathi Scripts & Political Narrations</p>
             </div>
             
@@ -187,7 +188,7 @@
                 <div class="col-md-6">
                     <div class="demo-box">
                         <div class="ratio ratio-16x9">
-                            <iframe src="https://www.youtube.com/embed/V6wBt3sIHY8" title="VO Demo 1" allowfullscreen></iframe>
+                            <iframe src="https://www.youtube.com/embed/V6wBt3sIHY8" title="VO Demo 1" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                         </div>
                     </div>
                     <h5 class="mt-3 text-center text-warning">आमदार प्रचार गीत | Bhakti Studio</h5>
@@ -195,7 +196,7 @@
                 <div class="col-md-6">
                     <div class="demo-box">
                         <div class="ratio ratio-16x9">
-                            <iframe src="https://www.youtube.com/embed/w1fAlj_Atg4" title="VO Demo 2" allowfullscreen></iframe>
+                            <iframe src="https://www.youtube.com/embed/w1fAlj_Atg4" title="VO Demo 2" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
                         </div>
                     </div>
                     <h5 class="mt-3 text-center text-warning">विधान सभा | Voice Over Marathi</h5>
@@ -226,24 +227,24 @@
                     </div>
                     <div class="col-lg-7 mt-5 mt-lg-0">
                         <div class="row g-2">
-                            <div class="col-4"><img src="{{ url_for('static', filename='images/avi1.jpeg') }}" class="img-fluid rounded border border-secondary" alt="Post"></div>
-                            <div class="col-4"><img src="{{ url_for('static', filename='images/avi5.jpeg') }}" class="img-fluid rounded border border-secondary" alt="Post"></div>
-                            <div class="col-4"><img src="{{ url_for('static', filename='images/avi2.jpeg') }}" class="img-fluid rounded border border-secondary" alt="Post"></div>
+                            <div class="col-4"><img src="{% static 'images/avi1.jpeg' %}" class="img-fluid rounded border border-secondary" alt="Post"></div>
+                            <div class="col-4"><img src="{% static 'images/avi5.jpeg' %}" class="img-fluid rounded border border-secondary" alt="Post"></div>
+                            <div class="col-4"><img src="{% static 'images/avi2.jpeg' %}" class="img-fluid rounded border border-secondary" alt="Post"></div>
                             
                             <div class="col-4">
                                 <video class="img-fluid rounded border border-secondary shadow-sm" autoplay muted loop playsinline>
-                                    <source src="{{ url_for('static', filename='videos/v4.mp4') }}" type="video/mp4">
+                                    <source src="{% static 'videos/v4.mp4' %}" type="video/mp4">
                                 </video>
                             </div>
                             <div class="col-4">
                                 <video class="img-fluid rounded border border-secondary shadow-sm" autoplay muted loop playsinline>
-                                    <source src="{{ url_for('static', filename='videos/v1.mp4') }}" type="video/mp4">
+                                    <source src="{% static 'videos/v1.mp4' %}" type="video/mp4">
                                 </video>
                             </div>
                             
                             <div class="col-4">
                                 <video class="img-fluid rounded border border-secondary shadow-sm" autoplay muted loop playsinline>
-                                    <source src="{{ url_for('static', filename='videos/v3.mp4') }}" type="video/mp4">
+                                    <source src="{% static 'videos/v3.mp4' %}" type="video/mp4">
                                 </video>
                             </div>
                          
@@ -254,23 +255,8 @@
         </div>
     </section>
 
-    {% if database_demos|default([]) %}
-    <section class="parallax-section bg-studio-2">
-        <div class="container">
-            <h2 class="text-center text-warning mb-4">New Marathi Demos</h2>
-            <div class="row g-4">
-                {% for demo in database_demos %}
-                <div class="col-lg-4 col-md-6">
-                    <div class="card bg-dark text-white h-100">
-                        <iframe src="https://www.youtube.com/embed/{{ demo.video_id }}" title="{{ demo.title }}" allowfullscreen></iframe>
-                        <div class="card-body text-center">{{ demo.title }}{% if demo.is_new %} <span class="badge bg-warning text-dark">NEW</span>{% endif %}</div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
-        </div>
-    </section>
-    {% endif %}
+
+  
 
     <section id="contact" class="parallax-section bg-studio-3">
         <div class="container text-center">

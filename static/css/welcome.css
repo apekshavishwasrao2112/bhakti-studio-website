@@ -69,7 +69,7 @@ body {
 }
 
 .background {
-  background-image: url('welbg2.jpg');
+  background-image: url('../images/welbg2.jpg');
   background-size: cover;
 
   position: fixed;

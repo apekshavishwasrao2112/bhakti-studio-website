@@ -1,1 +1,1 @@
-web: gunicorn app:app
+web: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT

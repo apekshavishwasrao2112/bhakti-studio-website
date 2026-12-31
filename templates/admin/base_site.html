@@ -1,0 +1,7 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block responsive %}
+    {{ block.super }}
+    <link rel="stylesheet" href="{% static 'css/admin_filters.css' %}">
+{% endblock %}

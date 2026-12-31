@@ -1,4 +1,5 @@
 {% extends "election.html" %}
+{% load static %}
 
 {% block title %}Hindi Demos | BHAKTI STUDIO{% endblock %}
 
@@ -7,7 +8,7 @@
 <!-- ================= NAVBAR ================= -->
 <link
     rel="stylesheet"
-    href="{{ url_for('static', filename='css/hindi_demos.css') }}"
+    href="{% static 'css/hindi_demos.css' %}"
 >
 
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
@@ -16,7 +17,7 @@
         <!-- LOGO -->
         <a class="navbar-brand d-flex align-items-center" href="/">
             <img
-                src="{{ url_for('static', filename='images/LogoBhakti.png') }}"
+                src="{% static 'images/LogoBhakti.png' %}"
                 alt="Logo"
                 class="brand-logo"
             >
@@ -91,66 +92,9 @@
 
     <div class="row g-4">
 
-        {% set hindi_videos = [
-
-            ('1fug0kSvCko', 'Hindi Demo 01 | Bhakti Studio'),
-
-            ('m4_Qk8iMRAc', 'Hindi Demo 02 | Bhakti Studio'),
-
-            ('zKS1FCMI5Ao', 'Hindi Demo 03 | Bhakti Studio'),
-
-            ('qDWEAZ7YcK0', 'Hindi Demo 04 | Bhakti Studio'),
-
-            ('pcdCa8BRgfQ', 'Hindi Demo 05 | Bhakti Studio'),
-
-            ('3_xapjcl2bU', 'Hindi Short Demo 06 | Bhakti Studio'),
-
-            ('KYp0s0IeO14', 'Hindi Short Demo 07 | Bhakti Studio'),
-
-            ('y5UCukaFxEI', 'Hindi Short Demo 08 | Bhakti Studio')
-
-        ] %}
 
 
-        {% for id, title in hindi_videos %}
-
-        <div class="col-lg-4 col-md-6 col-12">
-
-            <div class="card video-card shadow-sm">
-
-                <div
-                    class="video-container"
-                    onclick="playVideo(this, '{{ id }}')"
-                >
-
-                    <img
-                        src="https://img.youtube.com/vi/{{ id }}/hqdefault.jpg"
-                        class="video-thumbnail"
-                        alt="{{ title }}"
-                    >
-
-                    <div class="play-btn">
-                        ▶
-                    </div>
-
-                </div>
-
-
-                <div class="card-body text-center">
-
-                    <p class="fw-semibold mb-0">
-                        {{ title }}
-                    </p>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        {% endfor %}
-
-        {% for demo in database_demos|default([]) %}
+        {% for demo in database_demos %}
         <div class="col-lg-4 col-md-6 col-12">
             <div class="card video-card shadow-sm">
                 <div class="video-container" onclick="playVideo(this, '{{ demo.video_id }}')">
@@ -256,7 +200,7 @@ function playVideo(container, videoId) {
 
         <iframe
 
-            src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0"
+            src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&origin=${encodeURIComponent(window.location.origin)}"
 
             frameborder="0"
 
@@ -269,6 +213,8 @@ function playVideo(container, videoId) {
                 picture-in-picture;
                 web-share
             "
+            referrerpolicy="strict-origin-when-cross-origin"
+            title="YouTube video player"
 
             allowfullscreen
 

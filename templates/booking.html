@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 
@@ -8,10 +9,10 @@
     <title id="pageTitle">Booking - Bhakti Studio</title>
 
     <link rel="icon" type="image/png"
-        href="{{ url_for('static', filename='images/favicon.ico.png') }}">
+        href="{% static 'images/favicon.ico.png' %}">
 
     <link rel="stylesheet"
-        href="{{ url_for('static', filename='css/booking.css') }}">
+        href="{% static 'css/booking.css' %}">
 </head>
 
 <body>
@@ -20,7 +21,7 @@
 
     <div class="video-background">
         <video autoplay muted loop playsinline class="bg-video">
-            <source src="{{ url_for('static', filename='videos/music.mp4') }}"
+            <source src="{% static 'videos/music.mp4' %}"
                 type="video/mp4">
         </video>
 
@@ -92,21 +93,11 @@
 
             <!-- ================= FLASH MESSAGE ================= -->
 
-            {% with messages = get_flashed_messages(with_categories=true) %}
-
-                {% if messages %}
-
-                    {% for category, message in messages %}
-
-                        <div class="flash-message {{ category }}">
-                            {{ message }}
-                        </div>
-
-                    {% endfor %}
-
-                {% endif %}
-
-            {% endwith %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash-message {{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
 
 
             <!-- ================= BOOKING FORM ================= -->
@@ -115,9 +106,7 @@
                   method="POST"
                   action="/booking">
 
-                <input type="hidden"
-                       name="csrf_token"
-                       value="{{ csrf_token() }}">
+                {% csrf_token %}
 
                 <!-- Selected language -->
 

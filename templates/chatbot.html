@@ -1,8 +1,9 @@
+{% load static %}
 <!-- ================= CHATBOT ================= -->
 
 <div id="chatButton">
     <img
-        src="{{ url_for('static', filename='images/LogoBhakti.png') }}"
+        src="{% static 'images/LogoBhakti.png' %}"
         alt="Bhakti Studio"
     >
 </div>
@@ -556,6 +557,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (chatBox.style.display === "block") {
             chatBox.style.display = "none";
+            chat.replaceChildren();
             return;
         }
 
@@ -580,6 +582,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         closeChat.addEventListener("click", function () {
             chatBox.style.display = "none";
+            chat.replaceChildren();
         });
 
     }
@@ -825,7 +828,7 @@ document.addEventListener("DOMContentLoaded", function () {
          * Do NOT put the quick-button text
          * into the input box.
          *
-         * Directly send it to Flask.
+         * Directly send it to the Django endpoint.
          */
 
         sendQuickMessage(text);
@@ -864,7 +867,7 @@ document.addEventListener("DOMContentLoaded", function () {
         chat.scrollTop = chat.scrollHeight;
 
 
-        /* Send to Flask */
+        /* Send to Django */
 
         fetch("/chat", {
 
@@ -952,7 +955,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function formatReply(text) {
 
         /*
-         * Flask is already returning HTML:
+         * The Django view is already returning HTML:
          *
          * <br>
          * <a href="...">

@@ -1,16 +1,17 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login - Bhakti Studio</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.ico.png') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_login.css') }}">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.ico.png' %}">
+    <link rel="stylesheet" href="{% static 'css/admin_login.css' %}">
 </head>
 <body>
     <!-- Background Images -->
     <div class="background-slideshow">
-        <div class="slide active" style="background-image: url('{{ url_for('static', filename='images/avi1.jpeg') }}');"></div>
+        <div class="slide active" style="background-image: url('{% static 'images/avi1.jpeg' %}');"></div>
  
     </div>
 
@@ -19,21 +20,15 @@
         <div class="login-card">
             <!-- Logo -->
             <div class="logo-section">
-                <img src="{{ url_for('static', filename='images/LogoBhakti.png') }}" alt="Bhakti Studio" class="logo">
+                <img src="{% static 'images/LogoBhakti.png' %}" alt="Bhakti Studio" class="logo">
                 <h1>Bhakti Studio</h1>
                 <p>Admin Portal</p>
             </div>
 
             <!-- Login Form -->
             <form method="POST" class="login-form">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}">{{ message }}</div>
-                        {% endfor %}
-                    {% endif %}
-                {% endwith %}
+                {% csrf_token %}
+                {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
                 <div class="form-group">
                     <label for="username">👤 Username</label>
                     <input type="text" id="username" name="username" placeholder="Enter username" autocomplete="username" required>

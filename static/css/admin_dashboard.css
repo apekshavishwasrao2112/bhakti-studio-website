@@ -116,6 +116,13 @@ body {
     transition: all 0.3s ease;
     width: 100%;
     justify-content: center;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+}
+
+.logout-form {
+    margin: 0;
 }
 
 .logout-btn:hover {

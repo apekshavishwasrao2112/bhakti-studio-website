@@ -1,476 +1,487 @@
-# Bhakti Studio – Music Studio Booking and Management System
+# Bhakti Studio
 
-Bhakti Studio is a Flask-based music studio website and management system. It combines service information, Marathi/Hindi/English booking, music demos, a customer chatbot, WhatsApp communication links, MySQL storage, and an authenticated admin dashboard.
+Bhakti Studio is a Django-powered music production and studio-service booking platform. It gives customers a place to explore Hindi and Marathi work, send a studio booking request, and ask common questions. Staff can review bookings, manage demo records, and use a staff dashboard.
 
-**🌐 Live Project:** [Bhakti Studio](https://bhakti-studio-website-production.up.railway.app/)
+The project brings the customer journey (service discovery, demos, booking, and follow-up) together with database-backed staff tools. A booking starts as **Pending** and can be progressed by staff through the booking workflow documented below.
 
-## Project Overview
+## 🧭 Project overview
 
-This project came from a real business need. My brother runs a music studio, and I noticed that customer requirements, service information, demo links, bookings, and follow-up communication were being handled separately. Bhakti Studio brings those activities into one web application.
+Customers can open the home page, browse embedded YouTube demonstrations, choose a booking language, and submit their name, phone number, service, date, and time. The booking form sends its request asynchronously and shows a success dialog or an error without a full-page form submission.
 
-Customers can explore studio services and demos, ask common questions, choose their preferred booking language, select a service/date/time, and submit a booking request. The studio administrator can sign in, view booking statistics and records, update booking status, contact customers through WhatsApp links, and manage database-backed demos through the admin assistant.
+Staff have two booking interfaces:
 
-The application connects Jinja HTML templates and CSS/JavaScript in the browser to Flask routes and business logic. Flask validates requests and uses `mysql-connector-python` to read and write MySQL data. YouTube, WhatsApp, Google Maps, and the deployment platform are external services linked from the frontend or configuration.
+- The custom staff dashboard at `/bhakti-secure-admin-portal-84729/dashboard/` shows booking counts and a searchable booking table.
+- Django administration at `/admin/` provides the database-backed Booking and Demo changelists. The Booking Actions column uses Fetch requests to update the booking row without reloading the changelist.
 
-## Problem Statement
+The booking form provides English, Marathi, and Hindi labels and saves the selected language. Public demo pages are organized into Hindi and Marathi categories. The customer chatbot is a small keyword-based responder; it is not connected to a language model and does not save conversations.
 
-The original studio workflow created several practical problems:
+## ✨ Main features
 
-- Customers needed one place to understand the available studio services.
-- Customers needed convenient access to music and demo videos.
-- Booking requests needed consistent fields and an initial status.
-- Customer questions and follow-up communication needed to be easier.
-- Marathi, Hindi, and English customers needed a usable booking interface.
-- The studio needed an admin view for booking decisions and content management.
-- Managing these activities separately could lead to missed information or confusion.
+- **Online booking:** accepts a customer name, 10-digit phone number, service, date, time, and language. The server rejects a phone number that is not exactly 10 digits and a booking date before the local current date.
+- **Three booking-form languages:** English (`en`), Marathi (`mr`), and Hindi (`hi`).
+- **Booking lifecycle:** Pending, Confirmed, Rejected, and Completed, with status-appropriate actions in Django administration.
+- **Booking management:** staff can filter/search bookings, transition status, and delete rejected or completed bookings in the Django admin. The separate dashboard also presents status-based buttons and a client-side search.
+- **Hindi and Marathi demos:** public category pages display demo records from the database, including a `NEW` badge when a record's `is_new` flag is set.
+- **YouTube playback:** demo URLs are validated as supported YouTube URLs; pages use YouTube thumbnails and embed players.
+- **Customer chatbot:** returns preset responses about booking, pricing, demos, and location. The conversation exists in the page only and is not persisted.
+- **Staff sign-in:** a custom staff login/logout flow uses Django authentication; the built-in Django admin is also available to authorized staff.
+- **Staff dashboard:** provides total, pending, confirmed, and completed booking counts, recent booking details, and links to the site's demo sections.
+- **Staff assistant endpoint:** a rule-based staff assistant can report matching booking counts/lists and add or update a demo from a language, category, and YouTube URL payload. It is not an external AI integration.
+- **WhatsApp click-to-chat:** confirm/reject actions can open a prefilled WhatsApp message for staff review. The site creates a link; it does not send WhatsApp messages automatically or use the WhatsApp Business API.
+- **Seed demo data:** the `demos` migrations create the Demo table and seed initial Hindi and Marathi YouTube records.
+- **Local and production database options:** SQLite is the default local database; MySQL can be selected with environment variables.
 
-Bhakti Studio addresses these needs with a public service/demo website, a validated booking endpoint, a rule-based customer chatbot, database-backed records, and protected administrator tools.
+## 🗺️ Website pages and navigation
 
-## Main Features
+### Customer-facing pages
 
-### Customer side
+| Page | Route | Purpose |
+|---|---|---|
+| Welcome splash | `/` | Displays the branded video-background landing screen; selecting the logo opens the main page. |
+| Main home | `/logo/`, `/wel2/` | Introduces the studio and links to booking and Hindi/Marathi demos. `/logo` and `/wel2` are also configured aliases. |
+| Booking | `/booking/` | Lets customers select English, Marathi, or Hindi and submit a booking request. `/booking` is also configured. |
+| Election demos | `/election/` | Shows Marathi election demos and records in the `general` category. |
+| Campaign demos | `/campaign/` | Shows Marathi campaign demos. |
+| Loudspeaker demos | `/loudspeaker/` | Shows Marathi loudspeaker demos. |
+| Production demos | `/pro/` | Shows Marathi production demos. |
+| Events demos | `/events/` | Shows Marathi event demos. |
+| Dialogue demos | `/dia/` | Shows Marathi dialogue-category demos. |
+| Social / about | `/social/`, `/about/` | Shows social, studio, and video content. `/about/` uses the same social view. |
+| Hindi demos | `/hindi-demos/` | Shows Hindi demo records. |
 
-- Landing page at `/` with studio branding, a background video, and a link to the main studio page.
-- Service and content pages for election songs, campaigns, loudspeaker announcements, production, events, dialogue, social media, and Hindi demos.
-- YouTube demo cards with thumbnails. Clicking a card replaces its thumbnail with an autoplaying YouTube iframe.
-- Booking at `/booking` for Song Recording, Video Reel, or Announcement.
-- Booking language buttons for English (`en`), Marathi (`mr`), and Hindi (`hi`). The selected language updates the visible labels and is submitted with the form.
-- Required booking date and time-slot selection.
-- A success modal after a successful asynchronous booking request.
-- A floating customer chatbot included by the public demo pages.
-- Service-related links, a booking call-to-action, a Google Maps location link, and WhatsApp contact links.
+Most demo pages inherit the shared demo layout and include the customer chatbot.
 
-### Booking system
+### Staff pages
 
-The form in `templates/booking.html` collects:
+| Page | Route | Purpose |
+|---|---|---|
+| Staff login | `/bhakti-secure-admin-portal-84729/login/` | Authenticates staff accounts. A successful staff login opens the dashboard. |
+| Staff dashboard | `/bhakti-secure-admin-portal-84729/dashboard/` | Shows booking totals and a searchable table with status actions. |
+| Staff assistant | `/bhakti-secure-admin-portal-84729/ai-assistant/` | Provides the rule-based booking query and demo-add assistant UI. |
+| Website preview link | `/bhakti-secure-admin-portal-84729/website/` | Redirects to the main home page (`/logo/`). |
+| Staff logout | `POST /bhakti-secure-admin-portal-84729/logout/` | Ends the staff session. Logout is a POST request. |
 
-| Field | Purpose |
-| --- | --- |
-| `name` | Customer name |
-| `phone` | Ten-digit customer phone number |
-| `service` | `song`, `reel`, or `announcement` |
-| `booking_date` | Requested recording date |
-| `booking_time` | Selected time slot, such as `09:00` or `14:00` |
-| `language` | `en`, `mr`, or `hi` |
-| `csrf_token` | Token included by the form, although the booking route itself is not CSRF-exempted in the current code |
+### Django administration
 
-The browser prevents the normal form navigation and sends a `FormData` request to `POST /booking`. The Flask `booking()` route strips values, checks required fields, accepts only `en`, `mr`, and `hi` (falling back to `en` for another value), and validates that the phone contains exactly ten digits. It parses the date as `%Y-%m-%d` and rejects dates before the current date. A successful insert writes the record to MySQL with status `Pending` and returns JSON. The browser reads that JSON and opens the success modal; errors are shown through an alert.
+| Page | Route | Purpose |
+|---|---|---|
+| Django admin index | `/admin/` | Built-in Django administration; requires an authorized account. |
+| Booking changelist | `/admin/bookings/booking/` | Lists, filters, searches, and manages bookings. |
+| Demo changelist | `/admin/demos/demo/` | Creates, edits, searches, filters, and deletes demo records. |
+| Booking action endpoints | `/admin/bookings/booking/<id>/confirm/`, `/reject/`, `/complete/`, `/delete/` | POST-only, permission-checked booking actions used by the Booking Actions column. |
+| Booking status snapshot | `/admin/bookings/booking/statuses/?ids=...` | Returns current status and available actions for changelist rows. |
 
-### Multilingual booking
+### JSON endpoints
 
-The booking page contains translations in JavaScript for English, Marathi, and Hindi. `setLang()` changes the page labels, placeholders, service names, date/time labels, button text, and success text. It also writes the selected two-letter code to the hidden `language` field. Flask stores that code in the `bookings.language` column.
+| Method and route | Purpose |
+|---|---|
+| `POST /booking/` | Validates and saves a booking; returns JSON success or validation error. |
+| `POST /chat/` | Returns a keyword-based customer chatbot reply. `/chat` is also configured. |
+| `POST /admin-ai-chat` | Handles staff-assistant requests; requires an authenticated staff user. |
+| `POST /update-status/<booking_id>/<status>/` | Legacy custom-dashboard status endpoint. The dashboard sends a Fetch request and reloads after success. A no-trailing-slash alias is also configured. |
+| `POST /delete-booking/<booking_id>/` | Legacy custom-dashboard delete endpoint. A no-trailing-slash alias is also configured. |
 
-This is user-selected language, not automatic language detection. The backend does not use regular expressions to detect a booking language. A separate Devanagari regular expression appears in the admin dashboard's WhatsApp helpers to decide whether the customer's name contains Devanagari characters when choosing Marathi or English message text.
+The legacy dashboard endpoints are separate from the permission-checked Django admin action endpoints described in the booking workflow.
 
-## Music Demo System
+## 🧰 Technology stack
 
-The public demo pages use two sources of content:
+| Technology | Use in this project |
+|---|---|
+| Python | Application language. |
+| Django 6.0.7 | Web framework, ORM, forms, authentication, admin, migrations, and URL routing. |
+| HTML and Django Template Language | Page markup and server-rendered views in `templates/`. |
+| CSS | Local page, booking, dashboard, and admin styling under `static/css/`. |
+| Bootstrap 5.3.2 | CDN-loaded styles and bundle on the demo pages and related public content. |
+| JavaScript | Browser interactions, language selection, video playback, chatbot requests, and staff actions. |
+| Fetch API | Asynchronous booking submissions, staff assistant requests, and booking status/actions. |
+| SQLite | Default local database at the project root (`db.sqlite3`). |
+| MySQL and `mysqlclient` | Optional production database backend when `USE_SQLITE=false`. |
+| YouTube | External thumbnails and embedded demo playback. |
+| WhatsApp click-to-chat | Opens prefilled staff-reviewed booking messages; no automatic sending. |
+| Gunicorn | WSGI server specified in the `Procfile`. |
+| WhiteNoise | Serves collected static files when production/MySQL mode is configured. |
+| Railway | Deployment target described by the Procfile and environment-based settings; deployment state is not verified here. |
+| Git and GitHub | Source control and the hosted repository. |
 
-1. Some demo cards are hard-coded in templates with YouTube video IDs.
-2. New demos are loaded from the MySQL `demos` table by `get_demos(language, category)`.
+The templates also load Font Awesome, Google Fonts, and AOS from CDNs on pages that reference them.
 
-`get_demos()` selects the demo ID, title, URL, and `is_new` flag for a language and optional category. A regular expression extracts a video ID from either a `youtube.com/watch?v=...` or `youtu.be/...` URL. The templates then request thumbnails from `https://img.youtube.com/vi/<video-id>/hqdefault.jpg`. `playVideo()` replaces the thumbnail with `https://www.youtube.com/embed/<video-id>?autoplay=1&rel=0`; when another card is selected, the previous card is restored to its thumbnail.
+## 🏗️ Project architecture
 
-Marathi categories are served by `/election`, `/campaign`, `/loudspeaker`, `/pro`, `/events`, `/dia`, and `/social`. Hindi demos are served by `/hindi-demos`. The category pages include `chatbot.html`; Hindi has its own page layout and a Hindi booking link. The admin assistant can add Marathi demos by category and Hindi demos under the `general` category. It clears old `is_new` flags for the language/category, inserts the new row, and marks the latest two rows as new. It can also find and delete a matching latest demo after confirmation.
+The project uses Django's Model-View-Template (MVT) pattern:
 
-The admin assistant displays a `See New Video` link after insertion. Marathi links return to the relevant category page, while Hindi links return to `/hindi-demos`.
+1. **Models** in `bookings/models.py` and `demos/models.py` define the records stored through Django's ORM.
+2. **Forms** validate customer booking input and staff demo input.
+3. **Views** process requests, query or update models, and return rendered templates or JSON responses.
+4. **URL configurations** in each application map routes to views; `config/urls.py` combines them.
+5. **Templates** render HTML pages and provide the browser-side interaction hooks.
+6. **Static assets** provide CSS, JavaScript, images, video, and audio. Fetch-based JavaScript communicates with JSON endpoints where implemented.
+7. **Django migrations** create or change schema and, for demos, seed initial content.
 
-## Customer Chatbot
+`config/settings.py` chooses the database from environment variables, loads templates from the root `templates/` directory, and configures static-file handling.
 
-The customer chatbot is the floating interface in `templates/chatbot.html`, included by `templates/election.html` and inherited by the Hindi demo page. It is a rule-based, keyword-matching chatbot, not an external AI model or generative API.
+## 📁 Project folder structure
 
-The supported response groups include:
-
-- price, charges, cost, rate, and Marathi price terms
-- rickshaw, announcement, speaker, demo, playlist, songs, and music terms
-- location, address, map, and Marathi location terms
-- booking, book, slot, and appointment terms
-
-The browser chooses the initial welcome/typing language from the current URL: paths containing `hindi` use Hindi text; other paths use Marathi text. The selected `language` is also sent in the JSON request, but `chat()` currently chooses replies from keyword matches rather than using that field for response selection.
-
-The request flow is:
-
-1. The user enters a message or presses a quick-action button.
-2. JavaScript adds the escaped user message to the chat window, shows a typing indicator, and sends `POST /chat` with `Content-Type: application/json` and a body containing `message` and `language`.
-3. Flask reads the JSON body, lowercases and trims `message`, and checks the keyword groups.
-4. The route builds an HTML reply containing prices, a booking link, a location link, a demo/announcement response, or a help message.
-5. When MySQL is available, the original message and generated reply are inserted into `chat_history`.
-6. Flask returns `jsonify({"reply": reply})`.
-7. JavaScript reads the JSON, removes the typing indicator, and renders the returned HTML inside the chat message area.
-
-The public chatbot route is CSRF-exempt and does not require authentication. If the database is unavailable, the response can still be returned, but the chat record is not saved.
-
-## Admin Dashboard
-
-The project includes a protected administrator portal for managing bookings, demos, and administrative functions. The admin area, booking mutations, and database status routes are protected by the `admin_required` decorator in `auth.py`. An unauthenticated browser request is redirected to the administrator login page; an API request receives a JSON HTTP 401 response. A successful login creates a server-validated admin session.
-
-The authenticated dashboard displays total, pending, confirmed, and completed booking counts, database status, and booking ID, name, phone, service, date, language, time, status, and creation time.
-
-The dashboard actions are:
-
-- `Pending` bookings can be confirmed or rejected.
-- `Confirmed` bookings can be marked completed.
-- `Completed` and `Rejected` bookings can be deleted.
-- Customer phone numbers are clickable WhatsApp actions.
-
-Authenticated administrators can also open the website preview, category pages, and the admin assistant. The admin navigation includes election, campaign, loudspeaker, production, events, and social pages. Logout clears the Flask session.
-
-### Admin assistant
-
-The full-page assistant in `templates/admin_ai_assistant.html` is available only within the protected administrator portal. It is a separate admin-only system from the public customer chatbot. Its backend is registered by `register_admin_chatbot()` in `admin_ai.py` as a protected JSON endpoint.
-
-It supports keyword/command processing for:
-
-- listing all bookings or filtering by Pending, Confirmed, Completed, or Rejected
-- counting bookings
-- adding a Marathi demo with a selected category and YouTube URL
-- adding a Hindi demo
-- finding the latest matching demo for deletion
-- confirming or cancelling a demo deletion
-
-The quick-action forms send JSON directly for demo addition. Text commands are parsed with `detect_language()`, `detect_category()`, `is_booking_command()`, `detect_booking_status()`, and related helpers. Replies are JSON objects containing a `reply` value, which the admin JavaScript inserts into the assistant panel. The template includes a CSRF token header, while the registered handler is exempted from global CSRF processing and `admin_required` enforces CSRF for authenticated mutating requests.
-
-`templates/admin_chatbot.html` contains another floating admin-chat implementation, but it is not included or referenced by the current active templates. The active admin assistant is the full-page implementation described above.
-
-## Admin Booking Logic
-
-1. A customer submits a valid form to `POST /booking`.
-2. Flask inserts the submitted values into `bookings` with status `Pending` and commits the transaction.
-3. The dashboard counts records by status and displays them to the authenticated admin.
-4. The admin dashboard sends a protected request when an action is selected.
-5. The route executes `UPDATE bookings SET status=%s WHERE id=%s` and returns JSON indicating success or failure.
-6. The dashboard reloads after a successful update.
-7. Confirm, reject, and delete actions can open WhatsApp or make the corresponding database change. The status endpoint does not currently whitelist the status path value, so direct callers can submit arbitrary status strings even though the visible UI presents the normal status transitions.
-
-## WhatsApp Communication
-
-The admin dashboard defines `openWhatsApp(phone, name)` and `openRejectWhatsApp(phone, name)`. These functions:
-
-1. Remove non-numeric characters with `phone.replace(/\D/g, "")`.
-2. Prefix `91` when the cleaned value has exactly ten digits.
-3. Test the name with `/[\u0900-\u097F]/` to choose Marathi or English message text.
-4. Build a confirmation or rejection message containing the customer's name, studio contact number, website, and, for confirmation, Google Maps coordinates.
-5. Encode the message with `encodeURIComponent()`.
-6. Open `https://wa.me/<cleaned-number>?text=<encoded-message>` in a new browser tab.
-
-This opens a pre-filled WhatsApp URL in the browser. It is not server-side automatic WhatsApp delivery. The rejection action in the current dashboard calls `openRejectWhatsApp('', '')`, so its visible UI path can produce a WhatsApp URL without a recipient before updating the status. The social page also contains a fixed WhatsApp consultation link.
-
-## Location Feature
-
-The customer chatbot's location response and the admin confirmation message use the Google Maps URL:
-
-`https://www.google.com/maps?q=19.1138352,74.1761465`
-
-The chatbot renders it as a `View Location` link. Customers can open the studio location from the chat response, and administrators can include the same location in a confirmation message sent through WhatsApp.
-
-## Technology Stack
-
-| Technology | Role in this project |
-| --- | --- |
-| Python | Application language and backend logic |
-| Flask 3.0.3 | Web framework, routes, templates, sessions, and JSON responses |
-| Jinja templates | Server-rendered HTML in `templates/` |
-| MySQL | Stores bookings, admins, chat history, and demos |
-| `mysql-connector-python` 9.0.0 | Connects Flask to MySQL with parameterized SQL values |
-| HTML and CSS | Customer and admin page structure and styling |
-| JavaScript | Booking submission, language switching, chatbot UI, demo playback, dashboard actions, and WhatsApp links |
-| Fetch API | Sends asynchronous booking, customer-chat, admin-chat, and dashboard requests |
-| JSON | Request/response format for the API-style endpoints |
-| Flask-WTF 1.2.1 | Flask CSRF extension and form token generation |
-| Werkzeug 3.0.3 | Password hashing and password verification |
-| `python-dotenv` 1.0.1 | Loads environment variables from local environment files |
-| Regular expressions | YouTube ID extraction, ten-digit phone validation, and Devanagari-name detection |
-| YouTube embeds | Thumbnails and iframe playback for demos |
-| WhatsApp `wa.me` links | Browser-based customer communication |
-| Google Maps link | Studio location access |
-| Gunicorn 22.0.0 | Production WSGI server specified in `Procfile` |
-| Railway | Mentioned by the existing README as the hosting platform; local source confirms deployment configuration but cannot verify live availability |
-
-Bootstrap, Font Awesome, Google Fonts, AOS, and external image assets are also referenced by some templates through CDN URLs.
-
-## System Architecture
+The tree below shows the project source and important local/deployment files. `.venv`, Python caches, generated `staticfiles/`, and other build output are omitted. `.env` and `db.sqlite3` are local/ignored files and may not be present in a fresh clone.
 
 ```text
-Customer browser
-	-> Jinja HTML, CSS, and JavaScript
-	-> Flask public routes and JSON endpoints
-	-> validation and application logic
-	-> MySQL tables
-
-Administrator browser
-	-> authenticated Flask session
-	-> protected dashboard and admin assistant routes
-	-> booking/demo queries and updates
-	-> MySQL tables
-
-External services
-	-> YouTube thumbnails and embedded players
-	-> WhatsApp pre-filled browser links
-	-> Google Maps location link
-	-> Railway/Gunicorn deployment configuration
+bhakti-studio-website/
+├── accounts/
+│   ├── migrations/
+│   │   └── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+├── bookings/
+│   ├── migrations/
+│   │   ├── 0001_initial.py
+│   │   └── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── forms.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+├── chatbot/
+│   ├── migrations/
+│   │   ├── 0001_initial.py
+│   │   ├── 0002_delete_chathistory.py
+│   │   └── __init__.py
+│   ├── apps.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+├── config/
+│   ├── __init__.py
+│   ├── asgi.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+├── demos/
+│   ├── migrations/
+│   │   ├── 0001_initial.py
+│   │   ├── 0002_seed_demo_videos.py
+│   │   └── __init__.py
+│   ├── static/demos/admin/
+│   │   └── demo_form_v2.js
+│   ├── admin.py
+│   ├── apps.py
+│   ├── forms.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+├── studio/
+│   ├── migrations/
+│   │   └── __init__.py
+│   ├── admin.py
+│   ├── apps.py
+│   ├── models.py
+│   ├── tests.py
+│   ├── urls.py
+│   └── views.py
+├── static/
+│   ├── audio/
+│   │   └── welcome.wav
+│   ├── css/
+│   │   ├── admin_dashboard.css
+│   │   ├── admin_filters.css
+│   │   ├── admin_login.css
+│   │   ├── booking.css
+│   │   ├── client-dashboard.css
+│   │   ├── dashboard.css
+│   │   ├── hindi_demos.css
+│   │   ├── wel2.css
+│   │   └── welcome.css
+│   ├── images/
+│   │   ├── LogoBhakti.png
+│   │   ├── avi1.jpeg ... avi5.jpeg
+│   │   ├── favicon.ico.png
+│   │   ├── welbg2.jpg
+│   │   └── welimg.jpg
+│   ├── js/
+│   │   ├── booking_admin.js
+│   │   └── script.js
+│   └── videos/
+│       ├── music.mp4
+│       ├── v1.mp4 ... v4.mp4
+├── templates/
+│   ├── admin/
+│   │   ├── bookings/whatsapp_redirect.html
+│   │   └── base_site.html
+│   ├── admin_ai_assistant.html
+│   ├── admin_chatbot.html
+│   ├── admin_dashboard.html
+│   ├── admin_login.html
+│   ├── booking.html
+│   ├── campaign.html
+│   ├── chatbot.html
+│   ├── dashboard.html
+│   ├── dialouge.html
+│   ├── election.html
+│   ├── events.html
+│   ├── hindi_demos.html
+│   ├── loudspeaker.html
+│   ├── production.html
+│   ├── socialMedia.html
+│   ├── wel2.html
+│   └── welcome.html
+├── .env.example
+├── .gitignore
+├── Procfile
+├── README.md
+├── manage.py
+└── requirements.txt
 ```
 
-The application does not contain a separate frontend framework or a separate REST service. Templates, inline JavaScript, Flask routes, and MySQL form one application.
+`templates/dashboard.html` and `templates/admin_chatbot.html` are present but are not rendered by the active URL/view configuration. The active staff dashboard is `admin_dashboard.html`; the standalone assistant is `admin_ai_assistant.html`.
 
-## Important API and Route Flow
+## 🧩 Django applications
 
-### Public routes
+| App | Responsibility |
+|---|---|
+| `accounts` | Custom staff login and POST logout views. It defines no custom model; it authenticates Django user accounts and only logs in staff users. |
+| `bookings` | `Booking` model, customer `BookingForm`, public booking endpoint, legacy custom-dashboard endpoints, and Django admin status actions. |
+| `demos` | `Demo` model, YouTube URL validation and ID extraction, admin form/management, seeded demo migration, and public Hindi/Marathi category pages. |
+| `chatbot` | Customer keyword-response endpoint and staff-assistant endpoint. It currently has no active model; a historical `ChatHistory` table is removed by migration `0002`. |
+| `studio` | Welcome and main pages, staff dashboard, dashboard preview redirect, and staff assistant page. It defines no custom model. |
 
-| Method | Route | Purpose | Access and response |
-| --- | --- | --- | --- |
-| `GET` | `/` | Render the public landing page | Public HTML from `welcome.html` |
-| `GET` | `/logo` | Render the main studio page | Public HTML from `wel2.html` |
-| `GET` | `/wel2` | Render the same studio page | Public HTML from `wel2.html` |
-| `GET` | `/booking` | Show booking form | Public HTML |
-| `POST` | `/booking` | Validate and insert a booking | Public JSON success/error response |
-| `GET` | `/election` | Show Marathi election demos | Public HTML plus database demos |
-| `GET` | `/campaign` | Show Marathi campaign demos | Public HTML plus database demos |
-| `GET` | `/loudspeaker` | Show Marathi loudspeaker demos | Public HTML plus database demos |
-| `GET` | `/pro` | Show Marathi production demos | Public HTML plus database demos |
-| `GET` | `/events` | Show Marathi event demos | Public HTML plus database demos |
-| `GET` | `/dia` | Show Marathi dialogue demos | Public HTML plus database demos |
-| `GET` | `/social` | Show social/media content | Public HTML plus database demos |
-| `GET` | `/hindi-demos` | Show Hindi demos | Public HTML plus database demos |
-| `POST` | `/chat` | Process a customer chatbot message | Public JSON containing `reply` |
-| `GET` | `/db-test` | Check whether a database connection can be opened | Admin session required |
-| `GET` | `/health/db` | Return database health information | Admin session required; JSON HTTP 401 when unauthenticated |
-| `GET` | `/about` | Attempt to render `about.html` | Route exists, but `about.html` is not present in this repository |
+## 🗃️ Database design
 
-### Protected admin functionality
+### `Booking`
 
-| Method | Route | Purpose |
-| --- | --- | --- |
-| Various | Protected administrator portal | Authenticate administrators; manage bookings and demos; view database status and protected previews; use the admin assistant; and log out. All management pages and APIs require an authenticated admin session. |
+| Field | Type / behavior |
+|---|---|
+| `id` | Django-generated primary key. |
+| `name` | Customer name, up to 255 characters. |
+| `phone` | Phone string, up to 20 characters; the booking form validates exactly 10 digits. |
+| `service` | Service label stored as text. The booking page currently offers song recording, video reel, and announcement. |
+| `booking_date` | Date, indexed; the form disallows dates before the local current date. |
+| `booking_time` | Time-slot string, up to 50 characters. |
+| `language` | Language code, defaults to `en`; the form accepts `en`, `mr`, and `hi`, falling back to `en` for other submitted values. |
+| `status` | Indexed text choice; defaults to `Pending`, with `Pending`, `Confirmed`, `Rejected`, and `Completed` values. |
+| `created_at` | Automatically set creation timestamp. |
 
-## Frontend to Backend to Database Flow
+Bookings are ordered by creation time and have a composite index on status and booking date. There are no foreign-key relationships on this model.
 
-### Booking
+### `Demo`
 
-1. The customer selects a language and fills in name, phone, service, date, and time.
-2. The booking page JavaScript creates `new FormData(this)` and sends it to `/booking` with `fetch()`.
-3. Flask's `booking()` function reads the form fields and performs required-field, phone, language, and date validation.
-4. Flask opens a MySQL connection through `get_db_connection()`.
-5. A parameterized SQL `INSERT` writes the fields and the literal initial status `Pending` to `bookings`.
-6. Flask commits the transaction and returns a JSON success message.
-7. JavaScript calls `showSuccessModal()`; an error response re-enables the button and displays the error.
-8. The admin dashboard later reads the row, changes its status, or deletes it.
+| Field | Type / behavior |
+|---|---|
+| `id` | Django-generated primary key. |
+| `title` | Demo title, up to 255 characters. |
+| `video_url` | URL up to 500 characters; validated to a supported YouTube host and video-ID format. |
+| `language` | Language label, indexed (seed data uses `hindi` or `marathi`). |
+| `category` | Category string, indexed; defaults to `general`. |
+| `is_new` | Boolean used by public templates for the `NEW` badge; defaults to true. |
+| `created_at` | Automatically set creation timestamp. |
+
+The database has a composite index on language/category and a uniqueness constraint on `(video_url, language, category)`. `video_id` and `embed_url` are derived properties, not database columns.
+
+### Other records and database modes
+
+The project uses Django's built-in user, session, and authentication tables; `accounts` does not add a custom user model. `studio` has no model. There is no active chatbot history table: migration `0002_delete_chathistory.py` removes the historical model.
+
+With `USE_SQLITE=true`, Django uses the root `db.sqlite3`. With `USE_SQLITE=false`, settings require MySQL host, database name, user, and password and use `mysqlclient`; `DB_PORT` defaults to `3306`. The MySQL configuration sets the connection character set to `utf8mb4`.
+
+## 🔄 Booking workflow
+
+1. A customer submits `/booking/`. The page uses Fetch to send the form with its CSRF token to the booking view.
+2. `BookingForm` validates the phone number, booking date, and language. A valid booking is saved with status **Pending**. The browser displays a success dialog; invalid submissions return JSON errors.
+3. Staff can manage the record from either staff interface:
+   - In Django admin, **Pending** offers **Confirm** and **Reject**; **Confirmed** offers **Complete**; **Rejected** and **Completed** offer **Delete**.
+   - In the custom dashboard, buttons are displayed according to the same status categories. Its Fetch requests reload the dashboard after a successful operation.
+4. Django admin status actions are POST requests with CSRF protection and permission checks. They enforce Pending → Confirmed/Rejected and Confirmed → Completed. The response includes the saved status and all available next actions; JavaScript replaces the status/actions in that row without reloading. On page restoration, a no-store status endpoint refreshes the visible rows from the database.
+5. Deletion in Django admin is a POST request, asks for confirmation in the browser, and is restricted to Rejected or Completed bookings. On success, the row is removed.
+6. Confirm and Reject can open a prefilled WhatsApp click-to-chat draft in the saved booking language when the phone number is a valid Indian mobile number. Staff still review and send the message in WhatsApp; status updates do not send a WhatsApp message automatically. Completing a booking does not generate a completion message in the current admin action implementation.
+
+The custom dashboard's `/update-status/` and `/delete-booking/` routes are legacy endpoints distinct from the Django admin actions. The dashboard sends them via Fetch and reloads after a successful response.
+
+## 💬 Chatbot functionality
 
 ### Customer chatbot
 
-The public chatbot sends JSON to `/chat`, where Python performs keyword matching, creates the reply, optionally inserts the conversation into `chat_history`, and returns JSON. JavaScript reads `response.json()` and inserts the reply into the chat UI. This is an asynchronous browser-to-Flask flow and does not call an AI provider.
+The chatbot UI is included on the demo pages. It sends a JSON message to `POST /chat` (also available at `/chat/`) and displays the returned `reply`. The Django view responds to keyword groups about pricing, announcements/demos, location, and booking; it does not call an external AI service. The browser sends a language field, while the current response logic chooses replies from the message text and is primarily Marathi. No conversation history is written to the database.
 
-## Database
+### Staff assistant
 
-`database.init()` creates the following tables when the configured MySQL connection is available.
+The staff assistant page is `/bhakti-secure-admin-portal-84729/ai-assistant/`; its browser sends POST JSON to `/admin-ai-chat` with a CSRF header. The endpoint checks that the requester is authenticated and is staff. It can return matching booking counts or a list of up to 50 matching bookings, and accepts language/category/YouTube URL data to add or update a demo. This is a rule-based endpoint rather than a model-backed AI integration.
 
-### `bookings`
+## 🎬 Video demonstration management
 
-| Column | Meaning |
-| --- | --- |
-| `id` | Auto-incrementing primary key |
-| `name` | Customer name |
-| `phone` | Customer phone number |
-| `service` | Requested studio service |
-| `booking_date` | Requested date |
-| `language` | Booking language code, default `en` |
-| `booking_time` | Requested time slot |
-| `status` | Workflow status, default `Pending` |
-| `created_at` | Database-created timestamp |
+`Demo` records store a title, YouTube URL, language, category, `is_new` flag, and creation timestamp. The model validator accepts supported YouTube watch, short, embed, live, or `/v/` URL formats and rejects non-YouTube hosts or malformed video IDs. Public templates build thumbnails and embedded players from the extracted YouTube ID.
 
-### `admin`
+The standard Django admin Demo form offers Hindi `general` and Marathi `election`, `campaign`, `loudspeaker`, `production`, and `events` categories. The public dialogue and social pages also query the `dialogue` and `social` categories seeded in the initial demo migration. The `NEW` badge is driven by `is_new`; the staff assistant marks existing records in a language/category as not new when it adds or updates a demo.
 
-Contains an auto-incrementing `id`, `username`, and a hashed `password`. If `ADMIN_USERNAME` and `ADMIN_PASSWORD` are present and the username does not already exist, `init()` hashes the configured password and creates the account.
+## 🔐 Security
 
-### `chat_history`
+- `SECRET_KEY` is required through environment configuration; secrets and database passwords should not be committed.
+- Django authentication and staff checks protect the custom dashboard, assistant, and administration. Django's built-in password handling is used; administrator accounts are created through Django commands.
+- `CsrfViewMiddleware` is enabled. Booking submissions and staff state-changing requests use POST and CSRF protection. The customer chatbot endpoint is explicitly CSRF-exempt and is intended to return preset replies rather than modify records.
+- Django admin actions check staff permissions and the relevant per-object permission. Booking deletion requires a terminal status and a confirmation in the browser.
+- The staff assistant checks authentication and `is_staff`.
+- Cookie `HttpOnly` and `SameSite=Lax` options are configured. `SECURE_COOKIES` controls the Secure attribute and defaults to false in SQLite mode and true in MySQL mode.
+- `DJANGO_DEBUG` should be false in production; `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` should be set to the deployment's actual host/origin.
+- Demo URL validation restricts stored playback URLs to supported YouTube domains.
 
-Contains `id`, `user_message`, and `bot_reply`. The public `/chat` route saves the matched customer message and response when the database is available.
+These settings do not replace production review of host names, HTTPS, database access, secrets, and deployment configuration.
 
-### `demos`
+## 🪟 Local installation and setup (Windows PowerShell)
 
-Contains `id`, `title`, `language`, `category`, `video_url`, `is_new`, and `created_at`. `init()` also adds the `category` column to an older `demos` table when necessary.
+Run the following from the directory where you want the checkout:
 
-## Security
+```powershell
+git clone https://github.com/apekshavishwasrao2112/bhakti-studio-website.git
+Set-Location bhakti-studio-website
 
-Implemented security-related behavior includes:
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
 
-- `SECRET_KEY` is loaded from the environment and used by Flask sessions.
-- Admin passwords are stored with Werkzeug `generate_password_hash()` and checked with `check_password_hash()`.
-- `admin_required` protects the dashboard, admin previews, status changes, booking deletion, and admin assistant.
-- Successful authentication establishes a server-validated admin session.
-- Session cookies are configured as `HttpOnly` and `SameSite=Lax`; `Secure` is enabled when `FLASK_ENV` is `production`.
-- Failed login attempts are tracked per client address, with a five-attempt lockout window of five minutes in the current process.
-- Flask-WTF `CSRFProtect` is initialized, and login, booking, and admin pages include CSRF tokens. Dashboard JavaScript sends `X-CSRFToken` headers.
-- SQL values are passed as parameters in the main booking, admin, status, deletion, and demo queries.
-- Chatbot HTML replies escape database-derived demo titles and booking values in the admin assistant.
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 
-Important current limitations are also worth understanding: the public chatbot and some admin mutation handlers are explicitly exempted from global CSRF processing; authenticated mutating admin requests still invoke CSRF protection through `admin_required`. The public booking/chat endpoints have no login requirement or rate limiting. The login-attempt dictionary is process-local, and `SECRET_KEY` is required at import time. These are implementation observations, not claims of complete production security.
+Copy-Item .env.example .env
+notepad .env
+```
 
-## Deployment
+In the editor, replace the `SECRET_KEY` placeholder with a private random secret and keep `USE_SQLITE=true` for local work. Then run:
 
-The repository contains deployment configuration for a Flask WSGI application:
+```powershell
+python manage.py check
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Open `http://127.0.0.1:8000/`. Do not commit the resulting `.env` file.
+
+## ⚙️ Environment variables
+
+The settings load a root `.env` file with `python-dotenv`; environment variables supplied by the host can also configure the same settings. `.env.example` contains placeholders, not credentials.
+
+| Variable | Required / default | Purpose |
+|---|---|---|
+| `SECRET_KEY` | Required | Django secret key. Keep private and use a deployment-specific value. |
+| `DJANGO_DEBUG` | Defaults to `true` in SQLite mode and `false` in MySQL mode | Controls Django debug mode. Set `false` in production. |
+| `USE_SQLITE` | Defaults to `true`; accepted values are `true` or `false` | Selects SQLite or MySQL. MySQL variables are ignored when SQLite is selected. |
+| `ALLOWED_HOSTS` | Defaults to `localhost,127.0.0.1,testserver` | Comma-separated host names Django may serve. |
+| `CSRF_TRUSTED_ORIGINS` | Defaults to empty | Comma-separated trusted origins, including scheme (for example `https://your-domain.example`). |
+| `SECURE_COOKIES` | Defaults to `false` for SQLite and `true` for MySQL | Enables Secure session and CSRF cookies when set to `true`; production should use HTTPS. |
+| `DB_HOST` | Required when `USE_SQLITE=false` | MySQL server host. |
+| `DB_NAME` | Required when `USE_SQLITE=false` | MySQL database name. |
+| `DB_USER` | Required when `USE_SQLITE=false` | MySQL username. |
+| `DB_PASSWORD` | Required when `USE_SQLITE=false` | MySQL password. |
+| `DB_PORT` | Optional; defaults to `3306` | MySQL server port. |
+| `PORT` | Supplied by Railway at runtime | Port used by the `Procfile` Gunicorn command. |
+
+Example local values (replace the secret placeholder; do not use it as a real key):
+
+```dotenv
+SECRET_KEY=replace-with-a-private-random-secret
+DJANGO_DEBUG=True
+USE_SQLITE=true
+ALLOWED_HOSTS=localhost,127.0.0.1
+CSRF_TRUSTED_ORIGINS=
+SECURE_COOKIES=false
+```
+
+For MySQL, set `USE_SQLITE=false` and provide `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and optionally `DB_PORT`. When SQLite is selected, the project uses the root `db.sqlite3` file and does not require the MySQL variables.
+
+## 🧱 Database and administrator commands
+
+```powershell
+# Apply all migrations, including the initial demo seed migration
+python manage.py migrate
+
+# Create an administrator interactively
+python manage.py createsuperuser
+
+# Change an existing user's password interactively
+python manage.py changepassword username
+
+# Create migration files after changing models
+python manage.py makemigrations
+
+# Show migration state
+python manage.py showmigrations
+
+# Inspect SQL for one app migration
+python manage.py sqlmigrate bookings 0001
+```
+
+`migrate` applies existing migration files; `makemigrations` is for model changes and is not needed for a normal fresh setup.
+
+## 🚆 Railway deployment
+
+The repository includes a `Procfile` with this start command:
 
 ```text
-web: gunicorn app:app
+web: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT
 ```
 
-The existing project README states that the application was deployed on Railway and lists a public Railway URL. The local source confirms the Gunicorn `Procfile`, environment-based configuration, and the application port fallback, but it cannot independently verify that the current Railway deployment is online or that its production MySQL connection is working.
+Deployment outline:
 
-Expected environment variable names are:
+1. Push the repository to GitHub and create or select a Railway project/service connected to that GitHub repository and deployment branch.
+2. Configure Railway service variables: a private `SECRET_KEY`, `DJANGO_DEBUG=False`, `USE_SQLITE=false`, `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS`, and MySQL `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, and optional `DB_PORT`. Railway provides the runtime `PORT`.
+3. Use a MySQL service and copy its connection values into the web service's variables. Do not put database credentials in Git or `.env.example`.
+4. Before serving the new release, apply migrations in the production environment:
 
-```env
-SECRET_KEY=<private application secret>
-DB_HOST=<mysql host>
-DB_USER=<mysql user>
-DB_PASSWORD=<private database password>
-DB_NAME=<database name>
-DB_PORT=3306
-ADMIN_USERNAME=<private admin username>
-ADMIN_PASSWORD=<private admin password>
+   ```sh
+   python manage.py migrate
+   ```
+
+5. Collect static files as part of the production release process:
+
+   ```sh
+   python manage.py collectstatic --noinput
+   ```
+
+   `STATIC_ROOT` is `staticfiles/`. In MySQL/production mode the settings add WhiteNoise middleware and use WhiteNoise's compressed static-file storage.
+6. Confirm the deployment logs and application health in Railway. The current Procfile starts Gunicorn; it does not itself run migrations or `collectstatic`.
+
+When Railway's GitHub connection and automatic deployment trigger are enabled, a push to the configured branch can trigger a deployment. Branch selection and trigger settings live in Railway; no Railway-specific configuration file or CI workflow is defined in this repository.
+
+This README describes the Django source and its deployment configuration. The live URL below is included as requested, but the currently deployed application version has not been verified as this Django version.
+
+## 🛠️ Useful Django commands
+
+```powershell
+# Validate settings and app configuration
+python manage.py check
+
+# Check whether model changes need migrations
+python manage.py makemigrations --check --dry-run
+
+# Apply pending migrations
+python manage.py migrate
+
+# Run the application test suite
+python manage.py test
+
+# Collect production static assets
+python manage.py collectstatic --noinput
+
+# Create a staff administrator
+python manage.py createsuperuser
+
+# Start the local development server
+python manage.py runserver
 ```
 
-Do not commit real values. `database.py` uses these variables for MySQL and optional initial admin creation. `app.py` uses the `PORT` environment variable when run directly and defaults to `8080`.
+## 🔗 Live project links
 
-## Project Workflow
+- **Live Website:** [https://bhakti-studio-website-production.up.railway.app/](https://bhakti-studio-website-production.up.railway.app/)
+- **GitHub Repository:** [https://github.com/apekshavishwasrao2112/bhakti-studio-website](https://github.com/apekshavishwasrao2112/bhakti-studio-website)
 
-### Customer workflow
+The live website link is provided for reference; the deployed version has not been verified as the Django application documented here.
 
-The customer opens the landing page, follows the studio/home link, reviews services and demos, and opens the booking page. On the booking page, the customer selects English, Marathi, or Hindi, enters contact and service information, chooses a future date and available time slot, and submits the form. Flask validates the request and stores it as `Pending` in MySQL. The browser displays a success modal, and the studio can later contact the customer through the admin dashboard.
+## 👩‍💻 Developer
 
-### Admin workflow
+**Developed and Deployed by Apeksha Vishwasrao**
 
-The administrator opens the secure login route and submits credentials. After authentication, the session permits access to the dashboard and protected preview/assistant routes. The dashboard loads booking counts and records, and the administrator can confirm, reject, complete, or delete records. Confirmation/rejection actions prepare WhatsApp messages in the browser where the current button flow supplies a recipient. The administrator can then use the assistant to add Marathi/Hindi demos, list or count bookings, delete a selected latest demo, preview public pages, return to the dashboard, and log out.
-
-## Project Folder Structure
-
-```text
-Bhakti Studio/
-├── app.py                  # Flask app, routes, booking and customer chatbot logic
-├── admin_ai.py             # Authenticated admin assistant and demo/booking commands
-├── auth.py                 # admin_required decorator
-├── database.py             # MySQL connection and table initialization
-├── requirements.txt        # Python dependencies
-├── Procfile                # Gunicorn process command
-├── .gitignore              # Environment, cache, and local database exclusions
-├── README.md               # Project documentation
-├── templates/
-│   ├── welcome.html        # Public landing page
-│   ├── wel2.html           # Main studio/home page
-│   ├── booking.html        # Multilingual booking form and submission JavaScript
-│   ├── chatbot.html        # Public customer chatbot partial
-│   ├── election.html       # Marathi election demo base page
-│   ├── campaign.html       # Campaign demo page
-│   ├── loudspeaker.html    # Loudspeaker demo page
-│   ├── production.html     # Production demo page
-│   ├── events.html         # Events demo page
-│   ├── dialouge.html       # Dialogue demo page
-│   ├── socialMedia.html    # Social, media, and contact page
-│   ├── hindi_demos.html    # Hindi demo page
-│   ├── admin_login.html    # Admin login UI
-│   ├── admin_dashboard.html# Protected booking dashboard
-│   ├── admin_ai_assistant.html # Protected admin assistant UI
-│   ├── admin_chatbot.html  # Additional admin chatbot template not currently included
-│   └── dashboard.html      # Older static dashboard mockup, not the live dashboard route
-└── static/
-		├── css/                # Page, booking, login, dashboard, and control styles
-		├── js/script.js        # Welcome audio and logo animation behavior
-		├── images/             # Logos, backgrounds, and studio images
-		├── audio/welcome.wav   # Welcome-page audio
-		└── videos/             # Background and social/demo video assets
-```
-
-The repository does not contain a separate test directory or frontend build system.
-
-## How the Chatbot Works
-
-The customer UI is a floating button and chat panel in `chatbot.html`. `sendMessage()` escapes the displayed user text, appends it to the panel, and uses `fetch("/chat", { method: "POST" })` with `JSON.stringify({ message, language })`. The Flask `chat()` function validates that a message exists, lowercases it, checks fixed keyword arrays, creates an HTML response, and attempts to insert the interaction into `chat_history`. It returns `jsonify({"reply": reply})`. The browser parses the JSON, removes the typing state, and renders the reply.
-
-The admin assistant uses the same browser/fetch/JSON pattern through a protected endpoint and requires the admin session. It supports structured JSON for direct demo addition and command text for booking queries and deletion. It is called “AI Assistant” in the UI, but the inspected implementation is deterministic command and keyword logic rather than an AI API integration.
-
-## How Booking Works
-
-`booking.html` renders the form and language translations. The selected language is kept in a hidden field. Browser-side constraints mark fields as required, limit the phone input to ten digits, and set the minimum date to today. On submission, JavaScript sends `FormData` asynchronously to `/booking`.
-
-The Flask `booking()` function performs the authoritative checks, parses the date, obtains a MySQL connection, and executes a parameterized `INSERT INTO bookings` containing name, phone, service, date, language, time, and `Pending`. It commits the transaction and returns JSON. The frontend opens the success modal only when the response is successful. The dashboard later selects all rows and status counts, and its JavaScript calls the status/deletion endpoints for admin actions.
-
-## Challenges Reflected by the Code
-
-The current implementation reflects several practical integration areas:
-
-- connecting a Flask application to MySQL through environment-specific settings
-- creating tables and an initial admin account during application initialization
-- moving from normal form navigation to asynchronous JSON/FormData responses
-- keeping booking labels and result messages usable in three languages
-- extracting YouTube IDs and displaying both fixed and database-managed demos
-- combining public keyword chatbot behavior with a separate protected admin assistant
-- coordinating status changes, database records, WhatsApp links, and location links
-- preparing a Gunicorn process for a hosting platform such as Railway
-- handling database failures with JSON errors and dashboard database status indicators
-
-These are implementation areas visible in the repository; no separate project history file is present to verify additional challenges.
-
-## Testing
-
-No automated test files, pytest/unittest configuration, coverage configuration, or CI workflow were found in the repository. Testing that can be performed from the current implementation is therefore primarily manual:
-
-- open the public pages and verify templates, assets, demo cards, and navigation
-- submit valid and invalid booking forms and inspect JSON responses and the success modal
-- verify that the inserted booking appears in MySQL and the admin dashboard
-- test admin login, logout, protected-route redirects, and failed-login behavior
-- test each booking status action and deletion from the dashboard
-- send supported and unsupported customer-chat messages and verify the returned reply
-- test admin assistant booking queries, demo addition, deletion confirmation, and preview links
-- test YouTube thumbnail-to-iframe behavior, Maps links, and WhatsApp URL generation
-- verify environment variables, MySQL connectivity, Gunicorn startup, and the deployed URL separately
-
-The source inspection alone does not prove that these runtime or deployment checks have been executed successfully.
-
-## Learning Outcomes
-
-Building this project demonstrates practical experience with Flask routing, Jinja templates, HTML/CSS/JavaScript integration, form handling, date and phone validation, MySQL connection and SQL operations, Fetch API, JSON request/response handling, sessions, password hashing, CSRF configuration, multilingual UI logic, regular expressions, YouTube embeds, WhatsApp and Maps links, admin dashboards, database-backed content management, deployment configuration, and debugging communication between browser and backend.
-
-## Interview-Relevant Technical Concepts
-
-- HTTP `GET` and `POST` requests
-- Flask routes and protected routes
-- JSON APIs and REST-style request patterns where applicable
-- `fetch()`, `FormData`, `JSON.stringify()`, and `response.json()`
-- MySQL `INSERT`, `SELECT`, `UPDATE`, `DELETE`, and parameterized values
-- Flask sessions and admin authentication
-- Werkzeug password hashing
-- Flask-WTF CSRF tokens and CSRF protection configuration
-- environment variables and `.env` loading
-- JavaScript DOM events and dynamic HTML rendering
-- regular expressions for phone, YouTube URL, and Devanagari checks
-- YouTube thumbnail and iframe embedding
-- WhatsApp URL and `encodeURIComponent()` generation
-- Gunicorn WSGI serving and Railway-oriented configuration
-
-## Future Improvements
-
-The following are future work, not current features:
-
-- add automated unit, integration, and browser tests
-- validate and whitelist status transitions on the backend
-- improve CSRF and rate-limiting strategy for public and API endpoints
-- add a real booking calendar with conflict detection
-- add email or server-side notification workflows
-- add payment support and booking reminders
-- add analytics and more detailed reports
-- add role-based administrator accounts
-- improve chatbot intent handling and multilingual response selection
-
-## Author / Developer
-
-**Apeksha Vishwasrao**
-
-
-## Verification Notes
-
-This README was written from the current source tree, including Python modules, all listed templates, static assets, database initialization, deployment files, and JavaScript behavior. The following could not be verified from local source alone:
-
-- whether the previously documented Railway URL is currently online
-- whether the production Railway MySQL database is connected
-- whether external YouTube, WhatsApp, Google Maps, CDN, and browser interactions work in production
-- whether manual tests have already been executed
-
-The repository also contains two current inconsistencies worth knowing about: `/about` points to a missing `about.html`, and `election.html` references a missing `static/css/election.css`. These are documented observations only; application code was not changed.
+- GitHub: [https://github.com/apekshavishwasrao2112](https://github.com/apekshavishwasrao2112)
+- LinkedIn: [https://www.linkedin.com/in/apeksha-vishwasrao-10a5a1343/](https://www.linkedin.com/in/apeksha-vishwasrao-10a5a1343/)
+- Email: [apekshavishwasrao2112@gmail.com](mailto:apekshavishwasrao2112@gmail.com)

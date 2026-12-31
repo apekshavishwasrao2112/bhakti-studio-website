@@ -1,19 +1,20 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <title>Admin Dashboard - Bhakti Studio</title>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/favicon.ico.png') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin_dashboard.css') }}">
+    <link rel="icon" type="image/png" href="{% static 'images/favicon.ico.png' %}">
+    <link rel="stylesheet" href="{% static 'css/admin_dashboard.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 </head>
 <body>
     <!-- Sidebar -->
     <div class="sidebar">
         <div class="sidebar-header">
-            <img src="{{ url_for('static', filename='images/LogoBhakti.png') }}" alt="Bhakti Studio" class="sidebar-logo">
+            <img src="{% static 'images/LogoBhakti.png' %}" alt="Bhakti Studio" class="sidebar-logo">
             <h3>Bhakti Studio</h3>
         </div>
 
@@ -26,31 +27,31 @@
                 <i class="fas fa-globe"></i>
                 <span>Website</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/election" class="nav-link">
+            <a href="/election/" class="nav-link">
                 <i class="fas fa-vote-yea"></i>
                 <span>Election</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/campaign" class="nav-link">
+            <a href="/campaign/" class="nav-link">
                 <i class="fas fa-bullhorn"></i>
                 <span>Campaign</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/loudspeaker" class="nav-link">
+            <a href="/loudspeaker/" class="nav-link">
                 <i class="fas fa-volume-up"></i>
                 <span>Loudspeaker</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/production" class="nav-link">
+            <a href="/pro/" class="nav-link">
                 <i class="fas fa-music"></i>
                 <span>Production</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/events" class="nav-link">
+            <a href="/events/" class="nav-link">
                 <i class="fas fa-calendar-alt"></i>
                 <span>Events</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/social" class="nav-link">
+            <a href="/social/" class="nav-link">
                 <i class="fas fa-share-alt"></i>
                 <span>Social Media</span>
             </a>
-            <a href="/bhakti-secure-admin-portal-84729/ai-assistant" class="nav-link ai-assistant-link">
+            <a href="/bhakti-secure-admin-portal-84729/ai-assistant/" class="nav-link ai-assistant-link">
                 <i class="fas fa-wand-magic-sparkles"></i>
                 <span>AI Assistant</span>
             </a>
@@ -59,10 +60,13 @@
                 </nav>
 
         <div class="sidebar-footer">
-            <a href="/bhakti-secure-admin-portal-84729/logout" class="logout-btn">
-                <i class="fas fa-sign-out-alt"></i>
-                <span>Logout</span>
-            </a>
+            <form method="post" action="/bhakti-secure-admin-portal-84729/logout/" class="logout-form">
+                {% csrf_token %}
+                <button type="submit" class="logout-btn">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Logout</span>
+                </button>
+            </form>
         </div>
     </div>
 
@@ -170,70 +174,70 @@
 
 {% for booking in bookings %}
 
-<tr data-status="{{ booking[7] }}">
+<tr data-status="{{ booking.status }}">
 
     <!-- ID -->
     <td>
-        {{ booking[0] }}
+        {{ booking.id }}
     </td>
 
     <!-- NAME -->
     <td>
-        {{ booking[1] }}
+        {{ booking.name }}
     </td>
 
     <!-- PHONE -->
     <td>
         <a href="#"
-           onclick="openWhatsApp('{{ booking[2] }}', '{{ booking[1] }}')"
+           onclick="openWhatsApp('{{ booking.phone }}', '{{ booking.name }}')"
            class="phone-link">
-            {{ booking[2] }}
+            {{ booking.phone }}
         </a>
     </td>
 
     <!-- SERVICE -->
     <td>
-        {{ booking[3] }}
+        {{ booking.service }}
     </td>
 
     <!-- BOOKING DATE -->
     <td>
-        {{ booking[4] if booking[4] else 'N/A' }}
+        {{ booking.booking_date|date:"Y-m-d" }}
     </td>
 
     <!-- LANGUAGE -->
     <td>
-        {{ booking[5] if booking[5] else 'N/A' }}
+        {{ booking.language|default:"N/A" }}
     </td>
 
     <!-- BOOKING TIME -->
     <td>
-        {{ booking[6] if booking[6] else 'N/A' }}
+        {{ booking.booking_time|default:"N/A" }}
     </td>
 
     <!-- STATUS -->
     <td>
-        <span class="status-badge status-{{ booking[7].lower() }}">
-            {{ booking[7] }}
+        <span class="status-badge status-{{ booking.status|lower }}">
+            {{ booking.status }}
         </span>
     </td>
 
     <!-- CREATED -->
     <td>
-        {{ booking[8] if booking[8] else 'N/A' }}
+        {{ booking.created_at|date:"Y-m-d H:i" }}
     </td>
 
     <!-- ACTIONS -->
     <td class="actions">
 
-        {% if booking[7] == 'Pending' %}
+        {% if booking.status == 'Pending' %}
 
             <button
                 onclick="updateStatus(
-                    {{ booking[0] }},
+                    {{ booking.id }},
                     'Confirmed',
-                    '{{ booking[2] }}',
-                    '{{ booking[1] }}'
+                    '{{ booking.phone }}',
+                    '{{ booking.name }}'
                 )"
                 class="action-btn confirm">
                 <i class="fas fa-check"></i>
@@ -242,7 +246,7 @@
 
             <button
                 onclick="updateStatus(
-                    {{ booking[0] }},
+                    {{ booking.id }},
                     'Rejected',
                     '',
                     ''
@@ -252,11 +256,11 @@
                 Reject
             </button>
 
-        {% elif booking[7] == 'Confirmed' %}
+        {% elif booking.status == 'Confirmed' %}
 
             <button
                 onclick="updateStatus(
-                    {{ booking[0] }},
+                    {{ booking.id }},
                     'Completed',
                     '',
                     ''
@@ -266,10 +270,10 @@
                 Complete
             </button>
 
-        {% elif booking[7] == 'Completed' or booking[7] == 'Rejected' %}
+        {% elif booking.status == 'Completed' or booking.status == 'Rejected' %}
 
             <button
-                onclick="deleteBooking({{ booking[0] }})"
+                onclick="deleteBooking({{ booking.id }})"
                 class="action-btn delete">
                 <i class="fas fa-trash"></i>
                 Delete

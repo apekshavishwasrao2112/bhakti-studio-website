@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -124,7 +125,7 @@
 <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
     <div class="container">
         <a class="navbar-brand" href="#">
-            <img src="{{ url_for('static', filename='images/LogoBhakti.png') }}" alt="Logo" class="brand-logo">
+            <img src="{% static 'images/LogoBhakti.png' %}" alt="Logo" class="brand-logo">
             BHAKTI STUDIO
         </a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
@@ -145,7 +146,6 @@
     </div>
 </nav>
 
-                <link rel="stylesheet" href="{{ url_for('static', filename='css/election.css') }}">
 <div class="container py-5">
     <div class="text-center mb-5">
         <h2 class="page-title">🗳️ Election Campaign Songs</h2>
@@ -153,37 +153,9 @@
     </div>
     <!--2  , 11 , 13-->
     <div class="row g-4">
-        {% set videos = [
-            ('adnn8VATD98', 'दादा... नगरीची शान'),
-            ('7KJTcvKMtlI', 'ताई किंगमेकर'), 
-            ('YNdkcz4Snzo', 'ताई एक नंबर'),
-            ('YII85MySftk', 'दादा गावची शान । Bhakti Studio'),
-            ('KKzjsdH9PbE', 'ताई गावची शान । Bhakti Studio'),
-            ('xrsgm7r2jAg', 'ताई कार्य करायला आहेत खंबीर'),
-            ('KMGJXIENtXo', 'दादा कार्य करायला आहेत खंबीर'),
-            ('PUn1nmovfpQ', 'जनतेचा नेता ... पावरफुल'),
-            ('Z4kj-KD8dCI', 'कार्यसम्राट... दादा भारी'),
-            ('E8PxXnS9DEU', 'ताई यांचं कार्य महान आहे'),
-            ('Glum-V1XpiA', 'एकच वादा'), 
-            ('p-nXw5ijaM0', 'आहे एक नंबर'),
-            ('10xN8VHz6A0', 'एकच राजा')
-        ] %}
 
-        {% for id, title in videos %}
-        <div class="col-lg-4 col-md-6 col-12">
-            <div class="card video-card shadow-sm">
-                <div class="video-container" onclick="playVideo(this, '{{ id }}')">
-                    <img src="https://img.youtube.com/vi/{{ id }}/hqdefault.jpg" class="video-thumbnail">
-                    <div class="play-btn">▶</div>
-                </div>
-                <div class="card-body text-center">
-                    <p class="fw-semibold mb-0">{{ title }}</p>
-                </div>
-            </div>
-        </div>
-        {% endfor %}
 
-        {% for demo in database_demos|default([]) %}
+        {% for demo in database_demos %}
         <div class="col-lg-4 col-md-6 col-12">
             <div class="card video-card shadow-sm">
                 <div class="video-container" onclick="playVideo(this, '{{ demo.video_id }}')">
@@ -210,28 +182,30 @@
 </footer>
 
 <script>
-    let currentActivePlayer = null;
+    window.currentActivePlayer = null;
 
     function playVideo(container, videoId) {
         // 1. If there is a video already playing elsewhere, stop it and revert to thumbnail
-        if (currentActivePlayer && currentActivePlayer !== container) {
-            const oldId = currentActivePlayer.getAttribute('data-active-id');
-            currentActivePlayer.innerHTML = `
+        if (window.currentActivePlayer && window.currentActivePlayer !== container) {
+            const oldId = window.currentActivePlayer.getAttribute('data-active-id');
+            window.currentActivePlayer.innerHTML = `
                 <img src="https://img.youtube.com/vi/${oldId}/hqdefault.jpg" class="video-thumbnail">
                 <div class="play-btn">▶</div>
             `;
         }
 
         // 2. Set this container as the active one
-        currentActivePlayer = container;
+        window.currentActivePlayer = container;
         container.setAttribute('data-active-id', videoId);
 
         // 3. Replace thumbnail with the actual iFrame
         container.innerHTML = `
             <iframe 
-                src="https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0" 
+                src="https://www.youtube.com/embed/${encodeURIComponent(videoId)}?autoplay=1&rel=0&origin=${encodeURIComponent(window.location.origin)}" 
                 frameborder="0" 
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                referrerpolicy="strict-origin-when-cross-origin"
+                title="YouTube video player"
                 allowfullscreen 
                 style="width:100%; height:100%;">
             </iframe>

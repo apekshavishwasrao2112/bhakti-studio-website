@@ -24,5 +24,8 @@ coverage.xml
 .env
 .env.local
 .env.production
+/db.sqlite3
+/staticfiles/
+/media/
 .DS_Store
 *.db
