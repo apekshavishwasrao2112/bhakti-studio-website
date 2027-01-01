@@ -1,1 +1,1 @@
-web: python -m gunicorn --chdir . config.wsgi:application --bind 0.0.0.0:$PORT
+web: python manage.py migrate && python manage.py collectstatic --noinput && python -m gunicorn --chdir . config.wsgi:application --bind 0.0.0.0:$PORT
