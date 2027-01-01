@@ -34,13 +34,19 @@ def admin_ai_chat(request):
     from demos.models import Demo
     from bookings.models import Booking
 
-    if not request.user.is_authenticated or not request.user.is_staff:
+    if (
+        not request.user.is_authenticated
+        or not request.user.is_active
+        or not request.user.is_staff
+    ):
         return JsonResponse({"reply": "Admin authentication required."}, status=401)
     try:
         data = json.loads(request.body or "{}")
     except json.JSONDecodeError:
         return JsonResponse({"reply": "Invalid request"}, status=400)
     if data.get("action") == "confirm-delete":
+        if not request.user.has_perm("demos.delete_demo"):
+            return JsonResponse({"reply": "Demo delete permission required."}, status=403)
         demo = Demo.objects.filter(id=data.get("id")).first()
         if demo:
             demo.delete()
@@ -52,8 +58,20 @@ def admin_ai_chat(request):
     category = data.get("category")
     video_url = data.get("video_url")
     if language and category and video_url:
+        existing_demo = Demo.objects.filter(
+            video_url=video_url,
+            language=language,
+            category=category,
+        ).exists()
+        required_permissions = {
+            "demos.change_demo" if existing_demo else "demos.add_demo"
+        }
+        if Demo.objects.filter(language=language, category=category).exists():
+            required_permissions.add("demos.change_demo")
+        if not request.user.has_perms(required_permissions):
+            return JsonResponse({"reply": "Demo management permission required."}, status=403)
         Demo.objects.filter(language=language, category=category).update(is_new=False)
-        demo, created = Demo.objects.update_or_create(
+        Demo.objects.update_or_create(
             video_url=video_url,
             language=language,
             category=category,
@@ -64,6 +82,8 @@ def admin_ai_chat(request):
     message = str(data.get("message", "")).strip()
     lowered = message.lower()
     if "booking" in lowered or "बुकिंग" in message:
+        if not request.user.has_perm("bookings.view_booking"):
+            return JsonResponse({"reply": "Booking view permission required."}, status=403)
         status = None
         for value in ("Pending", "Confirmed", "Rejected", "Completed"):
             if value.lower() in lowered or value in message:

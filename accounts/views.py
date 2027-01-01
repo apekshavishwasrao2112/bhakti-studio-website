@@ -11,7 +11,7 @@ def admin_login(request):
         user = authenticate(
             request,
             username=request.POST.get("username", "").strip(),
-            password=request.POST.get("password", "").strip(),
+            password=request.POST.get("password", ""),
         )
         if user is not None and user.is_staff:
             login(request, user)

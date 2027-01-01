@@ -37,7 +37,8 @@ The booking form provides English, Marathi, and Hindi labels and saves the selec
 
 | Page | Route | Purpose |
 |---|---|---|
-| Welcome splash | `/` | Displays the branded video-background landing screen; selecting the logo opens the main page. |
+| Welcome splash | `/welcome/` | Displays the branded video-background landing screen; selecting the logo opens the main page. |
+| Root entry | `/` | Redirects visitors to `/welcome/`. |
 | Main home | `/logo/`, `/wel2/` | Introduces the studio and links to booking and Hindi/Marathi demos. `/logo` and `/wel2` are also configured aliases. |
 | Booking | `/booking/` | Lets customers select English, Marathi, or Hindi and submit a booking request. `/booking` is also configured. |
 | Election demos | `/election/` | Shows Marathi election demos and records in the `general` category. |
@@ -112,7 +113,7 @@ The project uses Django's Model-View-Template (MVT) pattern:
 1. **Models** in `bookings/models.py` and `demos/models.py` define the records stored through Django's ORM.
 2. **Forms** validate customer booking input and staff demo input.
 3. **Views** process requests, query or update models, and return rendered templates or JSON responses.
-4. **URL configurations** in each application map routes to views; `config/urls.py` combines them.
+4. **URL configurations** in each application map routes to views; `config/urls.py` combines them. The root route redirects to `/welcome/`.
 5. **Templates** render HTML pages and provide the browser-side interaction hooks.
 6. **Static assets** provide CSS, JavaScript, images, video, and audio. Fetch-based JavaScript communicates with JSON endpoints where implemented.
 7. **Django migrations** create or change schema and, for demos, seed initial content.
@@ -287,6 +288,24 @@ The project uses Django's built-in user, session, and authentication tables; `ac
 
 With `USE_SQLITE=true`, Django uses the root `db.sqlite3`. With `USE_SQLITE=false`, settings require MySQL host, database name, user, and password and use `mysqlclient`; `DB_PORT` defaults to `3306`. The MySQL configuration sets the connection character set to `utf8mb4`.
 
+The active application tables are `bookings_booking` and `demos_demo`. Authentication uses Django's built-in `auth_user` table (there is no custom user model); standard auth, admin-log, content-type, migration, and session tables are managed by Django. The current chatbot has no model or persisted conversation table. Its historical `ChatHistory` model is removed by `chatbot.0002_delete_chathistory`.
+
+### Separate legacy-table cleanup
+
+The application source and migrations do not use the legacy tables named `admin`, `bookings`, or `chat_history`. The current Booking model uses `bookings_booking`; dropping the old `bookings` table removes its old rows rather than migrating them. The plain `admin` table is not Django's admin app; Django's admin log table is `django_admin_log`.
+
+Cleanup is deliberately **not** part of application startup or regular migrations. After independently confirming the Railway service is connected to the intended existing MySQL database, use its service console:
+
+```sh
+# Read-only by default: displays the configured DB and counts in the exact legacy allowlist
+python manage.py cleanup_legacy_tables
+
+# Only after reviewing the dry-run output; replace the placeholder with its exact DB name
+python manage.py cleanup_legacy_tables --apply --confirm-database <exact_DB_NAME>
+```
+
+The command refuses non-MySQL backends, requires an exact database-name confirmation for `--apply`, checks for foreign-key references, and only targets those three exact legacy table names. It does not touch Django tables or run `flush`. MySQL table drops are permanent and are not rolled back; take an approved database backup first. If the command reports foreign-key references, stop and review them rather than disabling constraint checks. Do not report cleanup complete until a fresh table listing confirms those legacy names are absent and Django tables/data remain.
+
 ## 🔄 Booking workflow
 
 1. A customer submits `/booking/`. The page uses Fetch to send the form with its CSRF token to the booking view.
@@ -319,7 +338,7 @@ The standard Django admin Demo form offers Hindi `general` and Marathi `election
 ## 🔐 Security
 
 - `SECRET_KEY` is required through environment configuration; secrets and database passwords should not be committed.
-- Django authentication and staff checks protect the custom dashboard, assistant, and administration. Django's built-in password handling is used; administrator accounts are created through Django commands.
+- Django authentication and staff checks protect the custom dashboard, assistant, and administration. The dashboard and assistant additionally check the relevant booking/demo model permissions. Django's built-in password handling is used; administrator accounts are created through Django commands.
 - `CsrfViewMiddleware` is enabled. Booking submissions and staff state-changing requests use POST and CSRF protection. The customer chatbot endpoint is explicitly CSRF-exempt and is intended to return preset replies rather than modify records.
 - Django admin actions check staff permissions and the relevant per-object permission. Booking deletion requires a terminal status and a confirmation in the browser.
 - The staff assistant checks authentication and `is_staff`.
@@ -441,6 +460,8 @@ Deployment outline:
 
    `STATIC_ROOT` is `staticfiles/`. Whenever `DJANGO_DEBUG=False`, settings add WhiteNoise middleware and the runserver static-file override, independent of whether the database is SQLite or MySQL. WhiteNoise uses compressed static-file storage.
 6. Confirm the deployment logs and application health in Railway. The current Procfile starts Gunicorn; it does not itself run migrations or `collectstatic`.
+
+The legacy-table cleanup command is a separate, manually reviewed operation described in [Separate legacy-table cleanup](#separate-legacy-table-cleanup); do not add it to the Procfile, build, release, or startup commands.
 
 When Railway's GitHub connection and automatic deployment trigger are enabled, a push to the configured branch can trigger a deployment. Branch selection and trigger settings live in Railway; no Railway-specific configuration file or CI workflow is defined in this repository.
 

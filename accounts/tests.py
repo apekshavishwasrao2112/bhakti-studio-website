@@ -1,5 +1,6 @@
 import re
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -11,6 +12,14 @@ class StaffAuthenticationTests(TestCase):
             username="staff-login-test",
             password="test-password-for-suite",
             is_staff=True,
+        )
+        staff_user = user_model.objects.get(username="staff-login-test")
+        self.assertTrue(staff_user.check_password("test-password-for-suite"))
+        staff_user.user_permissions.add(
+            Permission.objects.get(
+                codename="view_booking",
+                content_type__app_label="bookings",
+            )
         )
         client = Client(enforce_csrf_checks=True)
         login_page = client.get(reverse("admin_login"))

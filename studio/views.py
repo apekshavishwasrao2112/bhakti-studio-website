@@ -2,7 +2,7 @@ from django.shortcuts import render
 
 # Create your views here.
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.shortcuts import redirect, render
 from django.db.models import Count
 from bookings.models import Booking
@@ -11,11 +11,17 @@ from bookings.models import Booking
 def welcome(request):
     return render(request, "welcome.html")
 
+
+def root_redirect(request):
+    return redirect("welcome_splash")
+
+
 def main(request):
     return render(request, "wel2.html")
 
 @login_required(login_url="/bhakti-secure-admin-portal-84729/login")
 @staff_member_required
+@permission_required("bookings.view_booking", raise_exception=True)
 def admin_dashboard(request):
     counts = Booking.objects.aggregate(total=Count("id"))
     return render(request, "admin_dashboard.html", {

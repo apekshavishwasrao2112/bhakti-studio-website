@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_http_methods
 from django.views.decorators.csrf import csrf_protect
 from django.contrib.admin.views.decorators import staff_member_required
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from .forms import BookingForm
 from .models import Booking
 
@@ -26,6 +26,7 @@ def booking(request):
 
 @login_required
 @staff_member_required
+@permission_required("bookings.change_booking", raise_exception=True)
 def update_status(request, booking_id, status):
     if request.method != "POST" or status not in Booking.Status.values:
         return JsonResponse({"success": False}, status=400)
@@ -35,6 +36,7 @@ def update_status(request, booking_id, status):
 
 @login_required
 @staff_member_required
+@permission_required("bookings.delete_booking", raise_exception=True)
 def delete_booking(request, booking_id):
     if request.method != "POST":
         return JsonResponse({"success": False}, status=405)

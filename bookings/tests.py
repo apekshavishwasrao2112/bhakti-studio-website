@@ -1,8 +1,12 @@
 import re
 from datetime import date, timedelta
+from io import StringIO
+from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlsplit
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
+from django.core.management.base import CommandError
 from django.test import Client, TestCase
 from django.urls import reverse
 from .models import Booking
@@ -40,6 +44,47 @@ class BookingRequestTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         response = client.post(reverse("booking"), {})
         self.assertEqual(response.status_code, 403)
+
+
+class LegacyTableCleanupCommandTests(TestCase):
+    @patch("bookings.management.commands.cleanup_legacy_tables.connection")
+    def test_cleanup_defaults_to_dry_run_and_only_lists_legacy_tables(self, db):
+        db.vendor = "mysql"
+        db.settings_dict = {"NAME": "bhakti_test"}
+        db.introspection.table_names.return_value = [
+            "admin",
+            "bookings",
+            "chat_history",
+            "auth_user",
+            "bookings_booking",
+            "demos_demo",
+        ]
+        db.ops.quote_name.side_effect = lambda name: f"`{name}`"
+        cursor = MagicMock()
+        db.cursor.return_value.__enter__.return_value = cursor
+        cursor.fetchone.return_value = (10,)
+        output = StringIO()
+
+        call_command("cleanup_legacy_tables", stdout=output)
+
+        self.assertIn("admin: 10 row(s)", output.getvalue())
+        self.assertIn("bookings: 10 row(s)", output.getvalue())
+        self.assertIn("chat_history: 10 row(s)", output.getvalue())
+        self.assertIn("Dry run only", output.getvalue())
+        self.assertFalse(
+            any("DROP TABLE" in call.args[0] for call in cursor.execute.call_args_list)
+        )
+
+    @patch("bookings.management.commands.cleanup_legacy_tables.connection")
+    def test_cleanup_requires_exact_database_confirmation_before_writing(self, db):
+        db.vendor = "mysql"
+        db.settings_dict = {"NAME": "bhakti_test"}
+        db.introspection.table_names.return_value = ["bookings"]
+
+        with self.assertRaises(CommandError):
+            call_command("cleanup_legacy_tables", apply=True)
+
+        db.cursor.assert_not_called()
 
 
 class BookingAdminActionTests(TestCase):
@@ -316,3 +361,26 @@ class BookingAdminActionTests(TestCase):
         self.client.force_login(staff_user)
         response = self.client.post(self.action_url("confirm"))
         self.assertEqual(response.status_code, 403)
+
+    def test_dashboard_endpoints_require_model_permissions(self):
+        staff_user = get_user_model().objects.create_user(
+            username="booking-dashboard-no-permission",
+            password="booking-test-password",
+            is_staff=True,
+        )
+        self.client.force_login(staff_user)
+
+        update_url = reverse(
+            "update_status",
+            args=(self.booking.pk, Booking.Status.CONFIRMED),
+        )
+        delete_url = reverse("delete_booking", args=(self.booking.pk,))
+        self.assertEqual(self.client.post(update_url).status_code, 403)
+        self.assertEqual(self.client.post(delete_url).status_code, 403)
+        self.assertTrue(Booking.objects.filter(pk=self.booking.pk).exists())
+
+        self.client.force_login(self.admin_user)
+        response = self.client.post(update_url)
+        self.assertEqual(response.status_code, 200)
+        self.booking.refresh_from_db()
+        self.assertEqual(self.booking.status, Booking.Status.CONFIRMED)
